@@ -1,0 +1,23 @@
+{
+  "name": "docrouting",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/ahoroufi/DocRouting#readme",
+  "bugs": {
+    "url": "https://github.com/ahoroufi/DocRouting/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahoroufi/DocRouting.git"
+  },
+  "license": "ISC",
+  "author": "Arash Horoufi",
+  "type": "commonjs",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}
