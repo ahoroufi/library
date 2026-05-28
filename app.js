@@ -1,63 +1,28 @@
-const express = require("express");
+const express = require('express');
+const morgan = require('morgan');
 const app = express();
-const fs = require('fs');
 
+app.use(morgan('dev'));
 app.use(express.json());
 
-const documents = JSON.parse(fs.readFileSync('./dev-data/data/docs.json'));
+const docRouter = require('./routes/docRoutes');
+const userRouter = require('./routes/userRoutes');
 
-app.get('/api/v1/docs', (req, res) => {
-  res.status(200).json({
-    status: "success",
-    results: documents.length,
-    data: {
-      documents
-    },
-  });
+app.use((req, res, next) => {
+  console.log("Hello from the middleware!");
+  next();
 });
 
-app.get('/api/v1/doc/:id', (req, res) => {
-  const id = req.params.id * 1;
-  const document = documents.find(doc => doc.id === id);
-  if (!document) {
-    return res.status(404).json({
-      status: "failed",
-      message: "Document Not Found"
-    });
-  }
-
-  res.status(200).json({
-    status: "success",
-    data: {
-      document
-    }
-  });
+app.use((req, res, next) => {
+  req.requestTime = new Date().toISOString();
+  next();
 });
 
-app.post('/api/v1/docs', (req, res) => {
-  const newId = documents[documents.length - 1].id + 1;
-  const newDocument = {id:newId, ...req.body};
+app.use('/api/v1/docs', docRouter);
+app.use('/api/v1/users', userRouter);
 
-  documents.push(newDocument);
-  
-  fs.writeFile(`${__dirname}/dev-data/data/docs.json`,
-    JSON.stringify(documents),
-    err => {
-      res.status(201).json({
-        status: "success",
-        data: {
-          document: newDocument
-        },
-      });
-    },
-  );
-});
+module.exports = app;
 
-const port = 3000;
-const server = app.listen(port, () => {
-  console.log(`App running on port ${port}...`);
-});
-
-server.on("error", (err) => {
-  console.error("Server failed to start:", err.message);
-});
+// server.on("error", (err) => {
+//   console.error("Server failed to start:", err.message);
+// });
