@@ -2,10 +2,13 @@ const express = require('express');
 const morgan = require('morgan');
 const app = express();
 
-app.use(morgan('dev'));
+if (process.env.NODE_ENV === 'development'){
+  app.use(morgan('dev'));
+}
+
 app.use(express.json());
 
-const docRouter = require('./routes/docRoutes');
+const bookRouter = require('./routes/bookRoutes');
 const userRouter = require('./routes/userRoutes');
 
 app.use((req, res, next) => {
@@ -18,7 +21,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use('/api/v1/docs', docRouter);
+app.use('/api/v1/books', bookRouter);
 app.use('/api/v1/users', userRouter);
 
 module.exports = app;

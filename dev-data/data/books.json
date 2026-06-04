@@ -1,0 +1,52 @@
+[
+  {
+    "id": 0,
+    "title": "Clean Code",
+    "author": "Robert C. Martin",
+    "isbn": "9780132350884",
+    "genre": "Programming",
+    "publishedYear": 2008,
+    "totalCopies": 5,
+    "availableCopies": 3
+  },
+  {
+    "id": 1,
+    "title": "The Pragmatic Programmer",
+    "author": "Andrew Hunt, David Thomas",
+    "isbn": "9780201616224",
+    "genre": "Programming",
+    "publishedYear": 1999,
+    "totalCopies": 4,
+    "availableCopies": 2
+  },
+  {
+    "id": 2,
+    "title": "Designing Data-Intensive Applications",
+    "author": "Martin Kleppmann",
+    "isbn": "9781449373320",
+    "genre": "Software Architecture",
+    "publishedYear": 2017,
+    "totalCopies": 3,
+    "availableCopies": 1
+  },
+  {
+    "id": 3,
+    "title": "Eloquent JavaScript",
+    "author": "Marijn Haverbeke",
+    "isbn": "9781593279509",
+    "genre": "Programming",
+    "publishedYear": 2018,
+    "totalCopies": 6,
+    "availableCopies": 4
+  },
+  {
+    "id": 4,
+    "title": "Refactoring",
+    "author": "Martin Fowler",
+    "isbn": "9780134757599",
+    "genre": "Software Engineering",
+    "publishedYear": 2018,
+    "totalCopies": 2,
+    "availableCopies": 2
+  }
+]
