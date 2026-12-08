@@ -1,0 +1,90 @@
+const pool = require('../database');
+
+const fieldMap ={
+  id: 'id',
+  title: 'title',
+  author: 'author',
+  isbn: 'isbn',
+  genre: 'genre',
+  publishYear: 'publish_year',
+  description: 'description',
+  coverImageUrl: 'cover_image_url',
+  createdAt: 'created_at',
+  updatedAt: 'updated_at'
+};
+
+exports.fieldMap = fieldMap;
+
+exports.getAll = async (filters = {}, client = pool) => {
+
+  let query = `
+    SELECT 
+      b.id,
+      b.title,
+      b.author,
+      b.isbn,
+      b.genre,
+      b.published_year,
+      b.description,
+      b.cover_image_url,
+      count(bc.id)::INTEGER as total_copies,
+      count(bc.id) FILTER (WHERE bc.status = 'available')::INTEGER as available_copies
+    FROM books as b
+    LEFT JOIN book_copies as bc
+      ON b.id = bc.book_id`;
+  const values = [];
+  const conditions = [];
+
+  if(filters.title) {
+    values.push(`%${filters.title}%`);
+    conditions.push(`b.title ILIKE $${values.length}`)
+  }
+  if(filters.author){
+    values.push(`%${filters.author}%`);
+    conditions.push(`b.author ILIKE $${values.length}`)
+  }
+  if(filters.genre){
+    values.push(`%${filters.genre}%`);
+    conditions.push(`b.genre ILIKE $${values.length}`)    
+  }
+  if(filters.isbn){
+    values.push(filters.isbn);
+    conditions.push(`b.isbn = $${values.length}`)    
+  }
+  if(filters.year){
+    values.push(filters.year);
+    conditions.push(`b.published_year = $${values.length}`)
+  }
+  if(filters.minYear){
+    values.push(filters.minYear);
+    conditions.push(`b.published_year >= $${values.length}`)
+  }
+  if(filters.maxYear){
+    values.push(filters.maxYear);
+    conditions.push(`b.published_year <= $${values.length}`);  
+  }
+  if(conditions.length > 0) {
+    query += ` WHERE ${conditions.join(" AND ")}`;
+  }
+  query += `
+    GROUP BY b.id`;
+  if(filters.available === 'true'){
+    query += `
+      HAVING COUNT(bc.id) FILTER (
+        WHERE bc.status = 'available'
+      ) > 0`
+  }else if(filters.available === 'false'){
+      query += `
+      HAVING COUNT(bc.id) FILTER (
+        WHERE bc.status = 'available'
+      ) = 0`  
+  }
+  query += ` ORDER BY b.title`
+    const result = await client.query(query, values);
+    return result.rows;
+}
+/*
+exports.getAll = async (client = pool) => readBooks({}, client);
+exports.getById = async (id, client = pool) => readBooks({id}, client);
+exports.getByTitle = async (title, client = pool) => readBooks({title},client)
+*/

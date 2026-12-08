@@ -1,91 +1,127 @@
-const fs = require('fs');
-const booksPath = `${__dirname}/../dev-data/data/books.json`;
-const books = JSON.parse(fs.readFileSync(booksPath));
+const Book = require('../models/bookModel');
 
-exports.checkID = (req, res, next) => {
-  const id = req.params.id * 1;
-  const book = books.find(book => book.id === id);
-  if(!book) {
-    return res.status(404).json({
-      status: 'fail',
-      message: 'Invalid ID'
-    });
-  }
-  req.book = book;
-  next();
-}
-
-exports.checkBody = (req, res, next) => {
-  if(!req.body.title) {
-    return res.status(400).json({
-      status: 'fail',
-      message: 'Missing title'
-    });
-  }
-  next();
-}
-
-exports.getAllBooks = (req, res) => {
-  console.log(req.requestTime);
-  res.status(200).json({
-    status: "success",
-    requestedAt: req.requestTime,
-    results: books.length,
-    data: {
-      books
-    },
-  });
-}
-
-exports.getBook = (req, res) => {
-  res.status(200).json({
-    status: "success",
-    data: {
-      book: req.book
-    }
-  });
-}
-
-exports.createBook = (req, res) => {
-  const newId = books[books.length - 1].id + 1;
-  const newBook = {id:newId, ...req.body};
-
-  books.push(newBook);
-  
-  fs.writeFile(booksPath,
-    JSON.stringify(books),
-    err => {
-      if (err) {
-        return res.status(500).json({
-          status: "error",
-          message: "Could not save book"
+exports.getAllBooks = async (req, res) => {
+  try {
+    const allowdFilters = ['title', 'author', 'genre', 'isbn', 'available', 'year', 'minYear', 'maxYear'];
+    const yearFilters = ['year', 'minYear', 'maxYear'];
+    for (const key of Object.keys(req.query)){
+      if(!allowdFilters.includes(key)){
+        return res.status(400).json({
+          status: 'bad request',
+          message: `unsupported filter: ${key}`
         });
       }
-
-      res.status(201).json({
-        status: "success",
-        data: {
-          book: newBook
-        },
-      });
-    },
-  );
-}
-
-exports.updateBook =  (req, res) => {
-
-  res.status(200).json({
-    status: "success",
-    data: {
-      book: '<Updated thru here...>'
+      if(typeof req.query[key] !== 'string' || req.query[key].trim() === ''){
+        return res.status(400).json({
+          status: 'bad request',
+          message: `invalid value for filter: ${key}` 
+        });
+      }
     }
-  })
+    const {title, author, genre, isbn, available, year, minYear, maxYear} = req.query;
+    const filters = {title, author, genre, isbn, available, year, minYear, maxYear};
+
+    for (const key of yearFilters){
+      if(req.query[key] !== undefined){
+        const yearValue = Number(req.query[key]);
+        if(!Number.isInteger(yearValue) || yearValue < 1 || yearValue > 32767){
+          return res.status(400).json({
+            status: 'bad request',
+            message: `invalid value for ${key}`             
+          });
+        }
+        filters[key] = yearValue;
+      }
+    }
+
+    if(filters.minYear !== undefined && 
+      filters.maxYear !== undefined && 
+      filters.minYear > filters.maxYear
+    ){
+      return res.status(400).json({
+        status: 'bad request',
+        message: 'minYear cannot be greater than maxYear'
+      });
+    }
+    
+    if(filters.year !== undefined && 
+      filters.minYear !== undefined || 
+      filters.maxYear !== undefined
+    ){
+      return res.status(400).json({
+        status: 'bad request',
+        message: 'cannot combine year with minYear or maxYear'
+      });
+    }
+
+    const books = await Book.getAll(filters);
+    if(!books){
+      return res.status(404).json({
+        status: 'fail',
+        message: 'no books avaiable'
+      });
+    }
+    res.status(200).json({
+      status: 'success',
+      data: {
+        books
+      }
+    });
+  } catch(err){
+    res.status(500).json({
+      status: 'error',
+      message: err.message
+    });
+  }
 }
 
-exports.deleteBook = (req, res) => {
-  res.status(204).json({
-    status: 'success',
-    data: null
-  })
+exports.getBookById = async (req, res) => {
+  try {
+    const book = await Book.getById(Number(req.params.id));
+
+    if(!book){
+      return res.status(404).json({
+        status: 'fail',
+        message: 'Invalid ID'
+      });
+    }
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        book
+      }
+    })
+  } catch(err){
+    res.status(500).json({
+      status: 'error',
+      message: err.message
+    });
+  }
+};
+
+exports.getBookByTitle = async (req, res) => {
+  try {
+
+
+    const books = await Book.getByTitle(req.query.title);
+    if(!books){
+      res.status(500).json({
+        status: 'fail',
+        message: 'no books found'
+      });
+    }
+    res.status(200).json({
+      status: 'success',
+      data: {
+        books
+      }
+    });
+  }catch (err){
+      res.status(500).json({
+      status: 'error',
+      message: err.message
+    });
+  }
 
 }

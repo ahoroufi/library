@@ -1,5 +1,9 @@
 const express = require('express');
 const morgan = require('morgan');
+
+const bookRouter = require('./routes/bookRoutes');
+const userRouter = require('./routes/userRoutes');
+
 const app = express();
 
 if (process.env.NODE_ENV === 'development'){
@@ -7,9 +11,8 @@ if (process.env.NODE_ENV === 'development'){
 }
 
 app.use(express.json());
+app.use(express.static(`${__dirname}/public`));
 
-const bookRouter = require('./routes/bookRoutes');
-const userRouter = require('./routes/userRoutes');
 
 app.use((req, res, next) => {
   console.log("Hello from the middleware!");
@@ -25,7 +28,3 @@ app.use('/api/v1/books', bookRouter);
 app.use('/api/v1/users', userRouter);
 
 module.exports = app;
-
-// server.on("error", (err) => {
-//   console.error("Server failed to start:", err.message);
-// });
