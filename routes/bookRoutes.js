@@ -10,9 +10,9 @@ const router = express.Router();
   .get(bookController.getAllBooks)
 //   .post(bookController.checkBody, bookController.createBook);
 
- router
-  .route('/:id')
-  .get(bookController.getBookById)
+// router
+//   .route('/:id')
+//   .get(bookController.getBookById)
 
 //   .patch(bookController.updateBook)
 //   .delete(bookController.deleteBook);

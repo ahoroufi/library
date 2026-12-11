@@ -1,19 +1,16 @@
 const pool = require('../database');
 
-const fieldMap ={
-  id: 'id',
-  title: 'title',
-  author: 'author',
-  isbn: 'isbn',
-  genre: 'genre',
-  publishYear: 'publish_year',
-  description: 'description',
-  coverImageUrl: 'cover_image_url',
-  createdAt: 'created_at',
-  updatedAt: 'updated_at'
+const allowedSortFields ={
+  id: 'b.id',
+  title: 'b.title',
+  author: 'b.author',
+  isbn: 'b.isbn',
+  genre: 'b.genre',
+  year: 'b.published_year',
+  total_copies: 'total_copies',
+  available_copies: 'available_copies'
 };
 
-exports.fieldMap = fieldMap;
 
 exports.getAll = async (filters = {}, client = pool) => {
 
@@ -63,6 +60,7 @@ exports.getAll = async (filters = {}, client = pool) => {
     values.push(filters.maxYear);
     conditions.push(`b.published_year <= $${values.length}`);  
   }
+
   if(conditions.length > 0) {
     query += ` WHERE ${conditions.join(" AND ")}`;
   }
@@ -79,9 +77,14 @@ exports.getAll = async (filters = {}, client = pool) => {
         WHERE bc.status = 'available'
       ) = 0`  
   }
-  query += ` ORDER BY b.title`
-    const result = await client.query(query, values);
-    return result.rows;
+  const sortField = Object.hasOwn(allowedSortFields, filters.sort)
+    ? allowedSortFields[filters.sort] : 'b.title';
+  
+  const sortOrder = filters.order === 'desc' ? 'DESC' : 'ASC';
+  query += ` ORDER BY ${sortField} ${sortOrder}, b.id ASC`;
+
+  const result = await client.query(query, values);
+  return result.rows;
 }
 /*
 exports.getAll = async (client = pool) => readBooks({}, client);

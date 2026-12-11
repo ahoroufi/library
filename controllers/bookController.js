@@ -2,8 +2,16 @@ const Book = require('../models/bookModel');
 
 exports.getAllBooks = async (req, res) => {
   try {
-    const allowdFilters = ['title', 'author', 'genre', 'isbn', 'available', 'year', 'minYear', 'maxYear'];
+    const allowdFilters = ['title', 'author', 'genre', 'isbn', 'available', 
+      'year', 'minYear', 'maxYear', 'sort', 'order'];
+
     const yearFilters = ['year', 'minYear', 'maxYear'];
+
+    const allowedSortFields = ['id', 'title', 'author', 'isbn', 'genre', 'year','total_copies',
+      'available_copies'];
+    
+    const allowedOrders = ['asc', 'desc'];
+
     for (const key of Object.keys(req.query)){
       if(!allowdFilters.includes(key)){
         return res.status(400).json({
@@ -18,8 +26,8 @@ exports.getAllBooks = async (req, res) => {
         });
       }
     }
-    const {title, author, genre, isbn, available, year, minYear, maxYear} = req.query;
-    const filters = {title, author, genre, isbn, available, year, minYear, maxYear};
+    const {title, author, genre, isbn, available, year, minYear, maxYear, sort, order} = req.query;
+    const filters = {title, author, genre, isbn, available, year, minYear, maxYear, sort, order};
 
     for (const key of yearFilters){
       if(req.query[key] !== undefined){
@@ -45,13 +53,25 @@ exports.getAllBooks = async (req, res) => {
     }
     
     if(filters.year !== undefined && 
-      filters.minYear !== undefined || 
-      filters.maxYear !== undefined
+      (filters.minYear !== undefined || filters.maxYear !== undefined)
     ){
       return res.status(400).json({
         status: 'bad request',
         message: 'cannot combine year with minYear or maxYear'
       });
+    }
+
+    if(filters.sort !== undefined && !allowedSortFields.includes(filters.sort)){
+      return res.status(400).json({
+        status: 'bad request',
+        message: 'invalid sort field'
+      });      
+    }
+    if(filters.order !== undefined && !allowedOrders.includes(filters.order)){
+      return res.status(400).json({
+        status: 'bad request',
+        message: 'invalid sort order'
+      });      
     }
 
     const books = await Book.getAll(filters);
@@ -75,53 +95,53 @@ exports.getAllBooks = async (req, res) => {
   }
 }
 
-exports.getBookById = async (req, res) => {
-  try {
-    const book = await Book.getById(Number(req.params.id));
+// exports.getBookById = async (req, res) => {
+//   try {
+//     const book = await Book.getById(Number(req.params.id));
 
-    if(!book){
-      return res.status(404).json({
-        status: 'fail',
-        message: 'Invalid ID'
-      });
-    }
+//     if(!book){
+//       return res.status(404).json({
+//         status: 'fail',
+//         message: 'Invalid ID'
+//       });
+//     }
 
-    res.status(200).json({
-      status: 'success',
-      data: {
-        book
-      }
-    })
-  } catch(err){
-    res.status(500).json({
-      status: 'error',
-      message: err.message
-    });
-  }
-};
+//     res.status(200).json({
+//       status: 'success',
+//       data: {
+//         book
+//       }
+//     })
+//   } catch(err){
+//     res.status(500).json({
+//       status: 'error',
+//       message: err.message
+//     });
+//   }
+// };
 
-exports.getBookByTitle = async (req, res) => {
-  try {
+// exports.getBookByTitle = async (req, res) => {
+//   try {
 
 
-    const books = await Book.getByTitle(req.query.title);
-    if(!books){
-      res.status(500).json({
-        status: 'fail',
-        message: 'no books found'
-      });
-    }
-    res.status(200).json({
-      status: 'success',
-      data: {
-        books
-      }
-    });
-  }catch (err){
-      res.status(500).json({
-      status: 'error',
-      message: err.message
-    });
-  }
+//     const books = await Book.getByTitle(req.query.title);
+//     if(!books){
+//       res.status(500).json({
+//         status: 'fail',
+//         message: 'no books found'
+//       });
+//     }
+//     res.status(200).json({
+//       status: 'success',
+//       data: {
+//         books
+//       }
+//     });
+//   }catch (err){
+//       res.status(500).json({
+//       status: 'error',
+//       message: err.message
+//     });
+//   }
 
-}
+// }
