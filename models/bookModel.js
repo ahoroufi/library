@@ -1,5 +1,7 @@
 const pool = require('../database');
 
+const {defaultPage, defaultLimit} = require('../config/pagination');
+
 const allowedSortFields ={
   id: 'b.id',
   title: 'b.title',
@@ -82,6 +84,14 @@ exports.getAll = async (filters = {}, client = pool) => {
   
   const sortOrder = filters.order === 'desc' ? 'DESC' : 'ASC';
   query += ` ORDER BY ${sortField} ${sortOrder}, b.id ASC`;
+
+  const page = filters.page ?? defaultPage;
+  const limit = filters.limit ?? defaultLimit;
+  const offset = (page - 1) * limit;
+  values.push(limit);
+  values.push(offset);
+
+  query += ` LIMIT $${values.length - 1} OFFSET $${values.length}`;
 
   const result = await client.query(query, values);
   return result.rows;

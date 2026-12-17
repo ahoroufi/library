@@ -1,9 +1,11 @@
 const Book = require('../models/bookModel');
 
+const {defaultPage, minPage, defaultLimit, minLimit, maxLimit } = require('../config/pagination');
+
 exports.getAllBooks = async (req, res) => {
   try {
     const allowdFilters = ['title', 'author', 'genre', 'isbn', 'available', 
-      'year', 'minYear', 'maxYear', 'sort', 'order'];
+      'year', 'minYear', 'maxYear', 'sort', 'order', 'page', 'limit'];
 
     const yearFilters = ['year', 'minYear', 'maxYear'];
 
@@ -26,8 +28,15 @@ exports.getAllBooks = async (req, res) => {
         });
       }
     }
-    const {title, author, genre, isbn, available, year, minYear, maxYear, sort, order} = req.query;
-    const filters = {title, author, genre, isbn, available, year, minYear, maxYear, sort, order};
+    const {title, author, genre, isbn, available, year, minYear, maxYear, sort, order, page, limit} = req.query;
+    const filters = {title, author, genre, isbn, available, year, minYear, maxYear, sort, order, page, limit};
+
+    if (filters.available !== undefined && !['true', 'false'].includes(filters.available)) {
+      return res.status(400).json({
+        status: 'bad request',
+        message: 'available must be true or false'
+      });
+    }
 
     for (const key of yearFilters){
       if(req.query[key] !== undefined){
@@ -72,6 +81,33 @@ exports.getAllBooks = async (req, res) => {
         status: 'bad request',
         message: 'invalid sort order'
       });      
+    }
+
+    filters.page = Number(page ?? defaultPage);
+    filters.limit = Number(limit ?? defaultLimit);
+
+    if (!Number.isSafeInteger(filters.page) || filters.page < minPage) {
+      return res.status(400).json({
+        status: 'bad request',
+        message: `page must be an integer of at least ${minPage}`
+      });
+    }
+
+    if (!Number.isSafeInteger(filters.limit) ||
+      filters.limit < minLimit ||
+      filters.limit > maxLimit
+    ){
+      return res.status(400).json({
+        status: 'bad request',
+        message: `limit must be between ${minLimit} and ${maxLimit}`
+      });
+    }
+
+    if (!Number.isSafeInteger((filters.page - 1) * filters.limit)){
+      return res.status(400).json({
+        status: 'bad request',
+        message: 'pagination offset is too large'
+      });
     }
 
     const books = await Book.getAll(filters);
